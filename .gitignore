@@ -3,4 +3,8 @@ dist
 .env
 server/node_modules
 server/.env
+next-mail-server/node_modules
+next-mail-server/.next
+next-mail-server/.env*
+!next-mail-server/.env.example
 .DS_Store
