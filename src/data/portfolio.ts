@@ -76,6 +76,9 @@ export const PROFILE = {
     'Through internships at Elevance Skills and The Web People, I have worked across both frontend interfaces and backend REST APIs — from Java and Spring Boot services to responsive React.js, Next.js, and TypeScript web apps integrated with AI tooling like the Gemini API.',
   ],
   email: 'manviths41@gmail.com',
+  // Free key from https://web3forms.com (enter manviths41@gmail.com → check inbox)
+  // Set here or as VITE_WEB3FORMS_KEY in Cloudflare Pages environment variables.
+  web3formsKey: '',
   phone: '+91 73383 08031',
   phoneHref: 'tel:+917338308031',
   github: 'https://github.com/manvith-shetty18',

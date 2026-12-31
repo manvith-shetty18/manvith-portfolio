@@ -21,7 +21,10 @@ interface ContactProps {
 type SubmitStatus = 'idle' | 'sending' | 'sent' | 'error';
 
 const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(PROFILE.email)}`;
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${PROFILE.email}`;
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
+const WEB3FORMS_KEY =
+  (import.meta.env.VITE_WEB3FORMS_KEY as string | undefined) ||
+  PROFILE.web3formsKey;
 
 export function Contact({ prefillSubject }: ContactProps) {
   const [copied, setCopied] = useState(false);
@@ -69,32 +72,41 @@ export function Contact({ prefillSubject }: ContactProps) {
     if (!name.trim() || !email.trim() || !message.trim()) return;
     if (honey) return; // Spam bot honeypot
 
+    // If no Web3Forms key is configured yet, smoothly open a pre-filled Gmail draft
+    // instead of failing with a network error.
+    if (!WEB3FORMS_KEY) {
+      window.open(gmailDraftUrl, '_blank', 'noreferrer');
+      setStatus('sent');
+      return;
+    }
+
     setStatus('sending');
     setErrorMsg('');
 
     try {
-      const res = await fetch(FORMSUBMIT_ENDPOINT, {
+      const res = await fetch(WEB3FORMS_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: prefillSubject
+            ? `Portfolio Enquiry: ${prefillSubject} — from ${name.trim()}`
+            : `Portfolio Enquiry from ${name.trim()}`,
+          from_name: name.trim(),
           name: name.trim(),
           email: email.trim(),
           message: message.trim(),
-          _subject: prefillSubject
-            ? `Portfolio Enquiry: ${prefillSubject} — from ${name.trim()}`
-            : `Portfolio Enquiry from ${name.trim()}`,
-          _template: 'table',
-          _captcha: 'false',
+          botcheck: false,
         }),
       });
 
       const data = await res.json().catch(() => null);
-      if (!res.ok || (data && data.success === 'false')) {
+      if (!res.ok || !data?.success) {
         throw new Error(
-          data?.message || 'Could not send message right now. Try Gmail or copy my email.'
+          data?.message || 'Could not send message right now. Try "Open in Gmail".'
         );
       }
 
@@ -370,7 +382,9 @@ export function Contact({ prefillSubject }: ContactProps) {
                 {status === 'sent' && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                     <Check className="w-4 h-4" />
-                    Message sent to {PROFILE.email}!
+                    {WEB3FORMS_KEY
+                      ? `Message sent to ${PROFILE.email}!`
+                      : 'Gmail draft opened — hit Send!'}
                   </span>
                 )}
               </div>
@@ -384,7 +398,9 @@ export function Contact({ prefillSubject }: ContactProps) {
 
               {status === 'idle' && (
                 <p className="font-mono-code text-[11px] text-zinc-500 dark:text-zinc-500">
-                  Sends directly to {PROFILE.email} · No mail app required
+                  {WEB3FORMS_KEY
+                    ? `Sends directly to ${PROFILE.email} · No mail app required`
+                    : `Opens a pre-filled Gmail draft to ${PROFILE.email}`}
                 </p>
               )}
             </form>
