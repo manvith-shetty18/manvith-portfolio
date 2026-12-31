@@ -18,7 +18,7 @@ interface ContactProps {
   prefillSubject?: string;
 }
 
-type SubmitStatus = 'idle' | 'sending' | 'sent' | 'error';
+type SubmitStatus = 'idle' | 'sending' | 'sent' | 'fallback' | 'error';
 
 const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(PROFILE.email)}`;
 const CONTACT_API_URL =
@@ -92,24 +92,28 @@ export function Contact({ prefillSubject }: ContactProps) {
       });
 
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        throw new Error(
-          data?.message ||
-            'Could not reach the mail server. Make sure the Nodemailer server is running, or use "Open in Gmail".'
-        );
+      if (res.ok && data?.success) {
+        setStatus('sent');
+        setName('');
+        setEmail('');
+        setMessage('');
+        return;
       }
 
-      setStatus('sent');
-      setName('');
-      setEmail('');
-      setMessage('');
-    } catch (err) {
-      setStatus('error');
-      setErrorMsg(
-        err instanceof Error && err.message !== 'Failed to fetch'
-          ? err.message
-          : 'Mail server is unreachable right now. Start the Nodemailer server or click "Open in Gmail".'
-      );
+      // If it's a 400 validation error from the server, show it to the user
+      if (res.status === 400 && data?.message) {
+        setStatus('error');
+        setErrorMsg(data.message);
+        return;
+      }
+
+      // If the Nodemailer server isn't deployed/configured here (e.g. static host 404/405 or missing .env),
+      // seamlessly fall back to a pre-filled Gmail compose draft instead of showing an error.
+      window.open(gmailDraftUrl, '_blank', 'noreferrer');
+      setStatus('fallback');
+    } catch {
+      window.open(gmailDraftUrl, '_blank', 'noreferrer');
+      setStatus('fallback');
     }
   };
 
@@ -372,6 +376,12 @@ export function Contact({ prefillSubject }: ContactProps) {
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                     <Check className="w-4 h-4" />
                     Message sent directly to {PROFILE.email}!
+                  </span>
+                )}
+                {status === 'fallback' && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    <Check className="w-4 h-4" />
+                    Gmail draft opened with your message!
                   </span>
                 )}
               </div>
