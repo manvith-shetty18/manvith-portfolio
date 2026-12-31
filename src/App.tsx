@@ -3,6 +3,7 @@ import Lenis from 'lenis';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { AmbientBackground } from './components/AmbientBackground';
+import { IntroSplash } from './components/IntroSplash';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { About } from './components/About';
@@ -40,6 +41,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [prefillSubject, setPrefillSubject] = useState<string | undefined>();
   const [toast, setToast] = useState<string | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
 
   // Sync theme with <html> class & localStorage
   useEffect(() => {
@@ -155,6 +157,7 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
+      <IntroSplash visible={showSplash} onFinish={() => setShowSplash(false)} />
       <AmbientBackground />
 
       <Navbar
